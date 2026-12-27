@@ -1,0 +1,48 @@
+{
+  "name": "bb-plugin-ideal-link-tooltips",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "bb-plugin",
+    "links",
+    "tooltips",
+    "favicons",
+    "files",
+    "finder"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/idealatom/bb-plugin-ideal-link-tooltips.git"
+  },
+  "engines": {
+    "bb": ">=0.52",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "bb": {
+    "name": "Ideal Link Tooltips",
+    "description": "See where a link leads: the site's or file's icon beside it, and the full address the moment you hover it. Folders open in Finder.",
+    "branding": {
+      "icon": "Link"
+    },
+    "server": "./server.ts",
+    "app": "./app.ts",
+    "skills": []
+  },
+  "scripts": {
+    "build": "bb plugin build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@get-bb/plugin-sdk": "0.6.255",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.0",
+    "sonner": "^2.0.8",
+    "react": "^19.3.1"
+  }
+}
