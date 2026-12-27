@@ -2,13 +2,19 @@
 export const MARKDOWN = "[data-markdown-preview]";
 
 /**
+ * Links that leave the current page. bb gives them target="_blank", file and folder links in messages included, while its own
+ * navigation (thread rows, settings, links to threads) has none.
+ */
+export const LINK = 'a[href][target="_blank"]';
+
+/**
  * Passes on the links in Markdown that are new or lead elsewhere than before: now, and as the page changes, at most every
  * 200 ms, since a streaming reply changes it all the time. Links whose handling failed come again with the next change.
  */
 export function watchLinks(handle: (links: HTMLAnchorElement[]) => Promise<void>): () => void {
   const handled = new WeakMap<HTMLAnchorElement, string>();
   const scan = () => {
-    const links = [...document.querySelectorAll<HTMLAnchorElement>(`${MARKDOWN} a[href]`)].filter(
+    const links = [...document.querySelectorAll<HTMLAnchorElement>(`${MARKDOWN} ${LINK}`)].filter(
       (link) => handled.get(link) !== link.getAttribute("href"),
     );
     if (links.length === 0) return;

@@ -38,10 +38,11 @@ export function Links() {
   const loaded = values !== undefined;
   const showTooltips = values?.tooltips === true;
   const showSiteIcons = values?.siteIcons === true;
+  const iconSource = String(values?.iconSource);
   const showFileIcons = values?.fileIcons === true;
 
   useEffect(() => (showTooltips ? mountTooltips() : undefined), [showTooltips]);
-  useEffect(() => (showSiteIcons ? mountFavicons(pluginId) : undefined), [showSiteIcons, pluginId]);
+  useEffect(() => (showSiteIcons ? mountFavicons(pluginId, iconSource) : undefined), [showSiteIcons, pluginId, iconSource]);
   useEffect(() => {
     if (!loaded) return;
     return mountLocalLinks({

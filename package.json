@@ -1,15 +1,16 @@
 {
   "name": "bb-plugin-ideal-link-tooltips",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "keywords": [
     "bb-plugin",
     "links",
-    "tooltips",
     "favicons",
+    "hover",
     "files",
+    "folders",
     "finder"
   ],
   "repository": {
@@ -22,13 +23,21 @@
   },
   "bb": {
     "name": "Ideal Link Tooltips",
-    "description": "See where a link leads: the site's or file's icon beside it, and the full address the moment you hover it. Folders open in Finder.",
+    "description": "See where a link leads: the site's or file's icon beside it, and the full address the moment you hover it. Folders open in your file manager.",
     "branding": {
       "icon": "Link"
     },
     "server": "./server.ts",
     "app": "./app.ts",
     "skills": []
+  },
+  "bbMarketplace": {
+    "category": "thread-content",
+    "screenshots": [
+      "./screenshots/links-dark.jpg",
+      "./screenshots/links-light.jpg",
+      "./screenshots/settings.jpg"
+    ]
   },
   "scripts": {
     "build": "bb plugin build",

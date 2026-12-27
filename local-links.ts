@@ -1,6 +1,6 @@
 import { toast } from "sonner";
 import type { ExperimentalFileOpenOptions, useRpc } from "@get-bb/plugin-sdk/app";
-import { createLinkIcons, MARKDOWN, watchLinks } from "./page";
+import { createLinkIcons, LINK, MARKDOWN, watchLinks } from "./page";
 import { isBarePath, parseHref } from "./paths";
 import type { rpcContract } from "./server";
 
@@ -67,10 +67,10 @@ export function mountLocalLinks({ rpc, focusedThread, openFile, showIcons }: Loc
 
   const open = async ({ path, location }: NonNullable<ReturnType<typeof parseHref>>, threadId: string | null) => {
     const [found] = await rpc.call("locate", [{ path, threadId }]);
-    if (!found) throw new Error(`Not found on the Mac that runs bb: ${path}`);
+    if (!found) throw new Error(`Not found on the computer that runs bb: ${path}`);
     if (found.kind === "folder") {
-      // Finder opens on that Mac, which a phone or another computer would not show.
-      if (!["127.0.0.1", "localhost"].includes(window.location.hostname)) throw new Error(`This folder is on the Mac that runs bb: ${path}`);
+      // The folder opens on that computer, which a phone or another computer would not show.
+      if (!["127.0.0.1", "localhost"].includes(window.location.hostname)) throw new Error(`This folder is on the computer that runs bb: ${path}`);
       await rpc.call("openFolder", { path, threadId });
     } else if (
       !openFile(threadId, { target: { kind: "host", hostId: found.hostId, path }, location })
@@ -80,7 +80,7 @@ export function mountLocalLinks({ rpc, focusedThread, openFile, showIcons }: Loc
   };
   const onClick = (event: MouseEvent) => {
     if (event.button > 1) return;
-    const link = event.target instanceof Element ? event.target.closest(`${MARKDOWN} a[href]`) : null;
+    const link = event.target instanceof Element ? event.target.closest(`${MARKDOWN} ${LINK}`) : null;
     const href = link?.getAttribute("href") ?? "";
     const target = parseHref(href);
     if (!link || !target) return;

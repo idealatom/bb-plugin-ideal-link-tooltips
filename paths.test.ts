@@ -18,12 +18,17 @@ test.each([
   ["/Users/me/C#", "/Users/me/C#", null],
   ["/Users/me/100%abc", "/Users/me/100%abc", null],
   ["/tmp", "/tmp", null],
+  ["/home/me/.config", "/home/me/.config", null],
+  ["/workspace/app/LICENSE:5", "/workspace/app/LICENSE", line(5)],
+  ["file:///C:/Users/me/My%20docs", "C:/Users/me/My docs", null],
+  ["file:///C:/Users/me/a.ts#L12", "C:/Users/me/a.ts", line(12)],
+  ["/C:/Users/me/docs", "C:/Users/me/docs", null],
 ])("%s leads to %s, lines %j", (href, path, location) => {
   expect(parseHref(href)).toEqual({ path, location });
 });
 
 test("links of bb and of the web are not local", () => {
-  for (const href of ["/projects/a/threads/b", "/api/v1/plugins", "/Userspace", "https://example.com/tmp", "file://server/share"]) {
+  for (const href of ["/", "/api/v1/plugins", "/assets/index.js", "//server/share", "https://example.com/tmp", "file://server/share"]) {
     expect(parseHref(href)).toBeNull();
     expect(isBarePath(href)).toBe(false);
   }
@@ -31,6 +36,7 @@ test("links of bb and of the web are not local", () => {
 
 test("shows a destination the way it reads", () => {
   expect(destination("file:///w/%40get-bb/%D0%BC%D0%BE%D0%B9%20a%2Bb.md#L3")).toBe("/w/@get-bb/мой a+b.md#L3");
+  expect(destination("file:///C:/%D0%BC/a.ts#L3")).toBe("C:/м/a.ts#L3");
   expect(destination("https://example.com/%D0%BC?q=a%26b")).toBe("https://example.com/м?q=a%26b");
   expect(destination("https://example.com/100%")).toBe("https://example.com/100%");
   // A right-to-left mark could make one address look like another.

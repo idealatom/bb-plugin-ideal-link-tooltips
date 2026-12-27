@@ -20,8 +20,8 @@ function isGlyph(icon: HTMLImageElement): boolean {
   return clear > (GLYPH_SIZE * GLYPH_SIZE) / 20 && max - min < 48;
 }
 
-/** Draws a site's icon before the links to it. */
-export function mountFavicons(pluginId: string): () => void {
+/** Draws a site's icon before the links to it. `source` is the user's choice of whom to ask. */
+export function mountFavicons(pluginId: string, source: string): () => void {
   const icons = createLinkIcons();
   /** Sites with an icon, and those whose icon is on its way. */
   const known = new Set<string>();
@@ -40,7 +40,7 @@ export function mountFavicons(pluginId: string): () => void {
     }
 
     const icon = new Image();
-    icon.src = `/api/v1/plugins/${pluginId}/http/icon?host=${encodeURIComponent(new URL(site).hostname)}`;
+    icon.src = `/api/v1/plugins/${pluginId}/http/icon?${new URLSearchParams({ host: new URL(site).hostname, source })}`;
     try {
       await icon.decode();
     } catch {

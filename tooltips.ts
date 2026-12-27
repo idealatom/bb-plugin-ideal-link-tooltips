@@ -1,15 +1,10 @@
+import { LINK } from "./page";
 import { destination } from "./paths";
 
 const GAP = 4;
 const EDGE = 8;
 
-/**
- * Links that leave the current page. bb gives them target="_blank", file and folder links in messages
- * included, while its own navigation (thread rows, settings) has none and needs no tooltip.
- */
-function findLink(target: EventTarget | null): HTMLAnchorElement | null {
-  return target instanceof Element ? target.closest<HTMLAnchorElement>('a[href][target="_blank"]') : null;
-}
+const findLink = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLAnchorElement>(LINK) : null);
 
 /** Shows where a link leads as soon as the mouse is over it: the browser's own tooltip takes a second. */
 export function mountTooltips(): () => void {
