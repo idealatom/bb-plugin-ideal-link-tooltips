@@ -1,3 +1,5 @@
+import type { ExperimentalFileOpenOptions } from "@get-bb/plugin-sdk/app";
+
 /**
  * Absolute paths that bb links as they are: folders, and files without an extension. bb links other files with a file URL.
  * A list, because a link such as `/api/v1/…` looks the same and leads to bb itself.
@@ -17,11 +19,20 @@ function decode(text: string, decoder: (text: string) => string): string {
   }
 }
 
-/** The local path a link leads to, without the lines that may follow it: `#L12`, `#L12-L15`, `:12` or `:12-15`. */
-export function parseHref(href: string): { path: string; line: number | null } | null {
+/** The local path a link leads to, and the lines that may follow it: `#L12`, `#L12-L15`, `:12` or `:12-15`. */
+export function parseHref(href: string): { path: string; location: ExperimentalFileOpenOptions["location"] } | null {
   if (!isLocal(href)) return null;
-  const [, path, hash, colon] = withoutScheme(href).match(/^(.+?)(?:#L(\d+)(?:-L?\d+)?|:(\d+)(?:[:-]\d+)?)?$/s)!;
-  return { path: decode(path!, decodeURIComponent), line: Number(hash ?? colon) || null };
+  const [, path, line, lastLine] = withoutScheme(href).match(/^(.+?)(?:(?:#L|:)(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?|:\d+)?)?$/s)!;
+  const startLine = Number(line);
+  const endLine = Number(lastLine);
+  return {
+    path: decode(path!, decodeURIComponent),
+    location: !startLine
+      ? null
+      : endLine > startLine
+        ? { kind: "range", startLine, endLine }
+        : { kind: "line", line: startLine, column: null },
+  };
 }
 
 /** Readable destination: decoded like a browser status bar, but invisible characters stay encoded. */

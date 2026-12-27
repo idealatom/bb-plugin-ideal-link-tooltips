@@ -1,19 +1,25 @@
 import { expect, test } from "vitest";
 import { destination, isBarePath, parseHref } from "./paths";
 
+const line = (line: number) => ({ kind: "line", line, column: null });
+const range = (startLine: number, endLine: number) => ({ kind: "range", startLine, endLine });
+
 test.each([
   ["/Users/me/LICENSE", "/Users/me/LICENSE", null],
-  ["/Users/me/LICENSE:5", "/Users/me/LICENSE", 5],
-  ["/Users/me/LICENSE:5-10", "/Users/me/LICENSE", 5],
-  ["file:///Users/me/a.ts#L12", "/Users/me/a.ts", 12],
-  ["file:///Users/me/a.ts#L12-L15", "/Users/me/a.ts", 12],
+  ["/Users/me/LICENSE:5", "/Users/me/LICENSE", line(5)],
+  ["/Users/me/LICENSE:5:2", "/Users/me/LICENSE", line(5)],
+  ["/Users/me/LICENSE:5-10", "/Users/me/LICENSE", range(5, 10)],
+  ["/Users/me/LICENSE#L5C3", "/Users/me/LICENSE", line(5)],
+  ["/Users/me/LICENSE#L5C3-L10C8", "/Users/me/LICENSE", range(5, 10)],
+  ["file:///Users/me/a.ts#L12", "/Users/me/a.ts", line(12)],
+  ["file:///Users/me/a.ts#L12-L15", "/Users/me/a.ts", range(12, 15)],
   ["file:///Users/me/what%3F%20%231.md", "/Users/me/what? #1.md", null],
   ["file:///Users/me/12%3A30", "/Users/me/12:30", null],
   ["/Users/me/C#", "/Users/me/C#", null],
   ["/Users/me/100%abc", "/Users/me/100%abc", null],
   ["/tmp", "/tmp", null],
-])("%s leads to %s, line %s", (href, path, line) => {
-  expect(parseHref(href)).toEqual({ path, line });
+])("%s leads to %s, lines %j", (href, path, location) => {
+  expect(parseHref(href)).toEqual({ path, location });
 });
 
 test("links of bb and of the web are not local", () => {

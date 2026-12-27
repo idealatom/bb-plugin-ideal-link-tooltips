@@ -65,18 +65,15 @@ export function mountLocalLinks({ rpc, focusedThread, openFile, showIcons }: Loc
     });
   });
 
-  const open = async (path: string, line: number | null, threadId: string | null) => {
+  const open = async ({ path, location }: NonNullable<ReturnType<typeof parseHref>>, threadId: string | null) => {
     const [found] = await rpc.call("locate", [{ path, threadId }]);
     if (!found) throw new Error(`Not found on the Mac that runs bb: ${path}`);
     if (found.kind === "folder") {
       // Finder opens on that Mac, which a phone or another computer would not show.
-      if (!["127.0.0.1", "localhost"].includes(location.hostname)) throw new Error(`This folder is on the Mac that runs bb: ${path}`);
+      if (!["127.0.0.1", "localhost"].includes(window.location.hostname)) throw new Error(`This folder is on the Mac that runs bb: ${path}`);
       await rpc.call("openFolder", { path, threadId });
     } else if (
-      !openFile(threadId, {
-        target: { kind: "host", hostId: found.hostId, path },
-        location: line === null ? null : { kind: "line", line, column: null },
-      })
+      !openFile(threadId, { target: { kind: "host", hostId: found.hostId, path }, location })
     ) {
       throw new Error(`Open a thread to see ${path}`);
     }
@@ -92,7 +89,7 @@ export function mountLocalLinks({ rpc, focusedThread, openFile, showIcons }: Loc
     if (!isBarePath(href) && kinds.get(selector) !== "folder") return;
     event.preventDefault();
     event.stopPropagation();
-    open(target.path, target.line, threadId).catch((error: unknown) =>
+    open(target, threadId).catch((error: unknown) =>
       toast.error(error instanceof Error ? error.message : String(error)),
     );
   };
