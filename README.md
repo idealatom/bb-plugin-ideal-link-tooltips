@@ -64,8 +64,7 @@ bb plugin dev
 
 ## Credits
 
-The idea comes from [Link Tooltips](https://github.com/SergeyZh/bb-plugin-link-tooltips) by SergeyZh. The file and folder icons
-are from [Hugeicons](https://hugeicons.com) Free, as in bb.
+The file and folder icons are from [Hugeicons](https://hugeicons.com) Free, as in bb.
 
 ## License
 
