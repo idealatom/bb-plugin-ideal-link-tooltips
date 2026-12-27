@@ -1,4 +1,4 @@
-import { createLinkIcons, MARKDOWN, watchPage } from "./page";
+import { createLinkIcons, MARKDOWN, watchLinks } from "./page";
 
 const GLYPH_SIZE = 32;
 
@@ -23,16 +23,19 @@ function isGlyph(icon: HTMLImageElement): boolean {
 /** Draws a site's icon before the links to it. */
 export function mountFavicons(pluginId: string): () => void {
   const icons = createLinkIcons();
-  const seen = new Set<string>();
+  /** Sites with an icon, and those whose icon is on its way. */
+  const known = new Set<string>();
+  let stopped = false;
 
   const addSite = async (site: string) => {
     const starts = ["/", "?", "#"].map((next) => `[href^="${CSS.escape(site + next)}"]`);
-    const links = `:is([href="${CSS.escape(site)}"], ${starts.join(", ")})`;
+    const links = `${MARKDOWN} a:is([href="${CSS.escape(site)}"], ${starts.join(", ")})`;
 
     // A bare URL grows while it streams in ("https://git", "https://github.co"): look up settled ones only.
     await new Promise((resolve) => setTimeout(resolve, 500));
-    if (!document.querySelector(`${MARKDOWN} a${links}`)) {
-      seen.delete(site);
+    if (stopped) return;
+    if (!document.querySelector(links)) {
+      known.delete(site);
       return;
     }
 
@@ -41,20 +44,22 @@ export function mountFavicons(pluginId: string): () => void {
     try {
       await icon.decode();
     } catch {
-      return; // No icon anywhere: the link stays as it is.
+      known.delete(site); // No icon anywhere: the link stays as it is, and the next one asks again.
+      return;
     }
     icons.draw(links, icon.src, isGlyph(icon));
   };
 
-  const stopWatching = watchPage(() => {
-    for (const link of document.querySelectorAll(`${MARKDOWN} a[href^="http"]`)) {
+  const stopWatching = watchLinks(async (links) => {
+    for (const link of links) {
       const site = link.getAttribute("href")!.match(/^https?:\/\/[^/?#]+/i)?.[0];
-      if (!site || seen.has(site) || !URL.canParse(site)) continue;
-      seen.add(site);
+      if (!site || known.has(site) || !URL.canParse(site)) continue;
+      known.add(site);
       void addSite(site);
     }
   });
   return () => {
+    stopped = true;
     stopWatching();
     icons.remove();
   };

@@ -1,14 +1,12 @@
 import { toast } from "sonner";
 import type { ExperimentalFileOpenOptions, useRpc } from "@get-bb/plugin-sdk/app";
-import { createLinkIcons, MARKDOWN, watchPage } from "./page";
+import { createLinkIcons, MARKDOWN, watchLinks } from "./page";
+import { isBarePath, parseHref } from "./paths";
 import type { rpcContract } from "./server";
 
 type PluginRpc = ReturnType<typeof useRpc<typeof rpcContract>>;
 
-/** Absolute paths that bb links as they are: folders, and files without an extension. No bb route starts like this. */
-const BARE_PATH = /^\/(Users|Volumes|Applications|Library|System|opt|private|tmp|var|etc|usr)\//;
-
-/** bb's own File and Folder icons (Hugeicons Free, MIT). */
+/** bb's own File and Folder icons (Hugeicons Free, see THIRD-PARTY-LICENSES). */
 const icon = (outline: string) =>
   `data:image/svg+xml,${encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${outline}"/></svg>`,
@@ -22,21 +20,9 @@ const ICONS = {
   ),
 };
 
-/** The local path a link leads to, without the line that may follow it: `#L12` or `:12`. */
-function parseHref(href: string): { path: string; line: number | null } | null {
-  if (!BARE_PATH.test(href) && !href.startsWith("file:///")) return null;
-  try {
-    const url = new URL(href, "file:///");
-    const [, path, suffix] = decodeURIComponent(url.pathname).match(/^(.+?)(?::(\d+)(?:[:-]\d+)?)?$/s)!;
-    return { path: path!, line: Number(suffix ?? url.hash.match(/^#L(\d+)/)?.[1]) || null };
-  } catch {
-    return null; // Malformed percent-encoding names no file.
-  }
-}
-
 interface LocalLinksOptions {
   rpc: PluginRpc;
-  /** The thread for links outside any timeline, such as those in a file preview. */
+  /** The thread for links outside any timeline, such as those in a file preview, and in a message still being sent. */
   focusedThread: () => string | null;
   /** Opens a file in the panel of a thread; false when the thread is not on screen. */
   openFile: (threadId: string | null, options: ExperimentalFileOpenOptions) => boolean;
@@ -46,33 +32,37 @@ interface LocalLinksOptions {
 /** Marks links to local files and folders with an icon, and opens the ones bb takes for pages of its own. */
 export function mountLocalLinks({ rpc, focusedThread, openFile, showIcons }: LocalLinksOptions): () => void {
   const icons = createLinkIcons();
-  /** What each link seen so far leads to; `null` while unknown or when nothing is there. */
-  const kinds = new Map<string, "file" | "folder" | null>();
+  /** What links lead to, by the selector of their icon. Nothing found is not kept: the file may appear later. */
+  const kinds = new Map<string, "file" | "folder">();
 
   /** A path belongs to the machine of the thread whose timeline shows it: bb's row ids start with the thread. */
-  const threadOf = (link: Element) =>
-    link.closest("[data-timeline-row-id]")?.getAttribute("data-timeline-row-id")?.split(":")[0] ?? focusedThread();
+  const place = (link: Element, href: string) => {
+    const row = link.closest("[data-timeline-row-id]");
+    const rowId = row?.getAttribute("data-timeline-row-id") ?? "";
+    const threadId = rowId.startsWith("thr_") ? rowId.split(":")[0]! : focusedThread();
+    const area = row
+      ? `[data-timeline-row-id^="${threadId}:"] ${MARKDOWN}`
+      : `${MARKDOWN}:not([data-timeline-row-id] *)`;
+    return { threadId, selector: `${area} a[href="${CSS.escape(href)}"]` };
+  };
 
-  const stopWatching = watchPage(() => {
-    const fresh: { href: string; path: string; threadId: string | null }[] = [];
-    for (const link of document.querySelectorAll(`${MARKDOWN} a[href]`)) {
+  const stopWatching = watchLinks(async (links) => {
+    const fresh = new Map<string, { path: string; threadId: string | null }>();
+    for (const link of links) {
       const href = link.getAttribute("href")!;
-      const target = kinds.has(href) ? null : parseHref(href);
+      const target = parseHref(href);
       if (!target) continue;
-      kinds.set(href, null);
-      fresh.push({ href, path: target.path, threadId: threadOf(link) });
+      const { threadId, selector } = place(link, href);
+      if (!kinds.has(selector)) fresh.set(selector, { path: target.path, threadId });
     }
-    if (fresh.length === 0) return;
-    rpc.call("locate", fresh.map(({ path, threadId }) => ({ path, threadId }))).then(
-      (found) =>
-        fresh.forEach(({ href }, index) => {
-          const kind = found[index]?.kind;
-          if (!kind) return;
-          kinds.set(href, kind);
-          if (showIcons) icons.draw(`[href="${CSS.escape(href)}"]`, ICONS[kind], true);
-        }),
-      (error: unknown) => console.error("Could not look up local links", error),
-    );
+    if (fresh.size === 0) return;
+    const found = await rpc.call("locate", [...fresh.values()]);
+    [...fresh.keys()].forEach((selector, index) => {
+      const kind = found[index]?.kind;
+      if (!kind || kinds.has(selector)) return;
+      kinds.set(selector, kind);
+      if (showIcons) icons.draw(selector, ICONS[kind], true);
+    });
   });
 
   const open = async (path: string, line: number | null, threadId: string | null) => {
@@ -96,11 +86,13 @@ export function mountLocalLinks({ rpc, focusedThread, openFile, showIcons }: Loc
     const link = event.target instanceof Element ? event.target.closest(`${MARKDOWN} a[href]`) : null;
     const href = link?.getAttribute("href") ?? "";
     const target = parseHref(href);
+    if (!link || !target) return;
+    const { threadId, selector } = place(link, href);
     // bb opens file URLs itself, but expects a file there, and takes a bare path for a page on its own address.
-    if (!link || !target || !(BARE_PATH.test(href) || kinds.get(href) === "folder")) return;
+    if (!isBarePath(href) && kinds.get(selector) !== "folder") return;
     event.preventDefault();
     event.stopPropagation();
-    open(target.path, target.line, threadOf(link)).catch((error: unknown) =>
+    open(target.path, target.line, threadId).catch((error: unknown) =>
       toast.error(error instanceof Error ? error.message : String(error)),
     );
   };

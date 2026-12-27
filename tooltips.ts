@@ -1,16 +1,7 @@
+import { destination } from "./paths";
+
 const GAP = 4;
 const EDGE = 8;
-
-/** Readable destination: decoded like a browser status bar, but invisible characters stay encoded. */
-function destination(href: string): string {
-  try {
-    return decodeURI(href)
-      .replace(/[\p{C}\p{Zl}\p{Zp}]/gu, encodeURIComponent)
-      .replace(/^file:\/\//i, "");
-  } catch {
-    return href; // Malformed percent-encoding: show it as written.
-  }
-}
 
 /**
  * Links that leave the current page. bb gives them target="_blank", file and folder links in messages
@@ -53,7 +44,8 @@ export function mountTooltips(): () => void {
   };
 
   const onOver = (event: PointerEvent) => {
-    const link = event.pointerType === "mouse" ? findLink(event.target) : null;
+    // A pressed button is selecting text or dragging.
+    const link = event.pointerType === "mouse" && event.buttons === 0 ? findLink(event.target) : null;
     if (link === current) return;
     current = link;
     mouse = { x: event.clientX, y: event.clientY };
