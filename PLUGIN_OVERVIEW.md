@@ -6,6 +6,7 @@ Replies are full of links, and their text rarely says where they go. Is it a web
 - **Website icons.** Links to a site carry its icon. A plain black, white or gray shape takes the color of the text, so it stays visible in dark and light themes.
 - **File and folder icons.** Links to files and folders that are on your computer are marked too.
 - **Folder links that work.** A folder opens in Finder, File Explorer or your Linux file manager, and a file without an extension, such as `LICENSE`, opens in bb's side panel at the linked line. bb on its own opens a browser for these.
+- **Thread branches that open.** Click a branch such as `bb/thr_…` in a message to go to its thread. Point at it to see the thread's title.
 
 The address and both kinds of icons have their own switch in the plugin's settings. Icons stay out of the text you copy.
 

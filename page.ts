@@ -7,20 +7,27 @@ export const MARKDOWN = "[data-markdown-preview]";
  */
 export const LINK = 'a[href][target="_blank"]';
 
+/** A branch in inline code that thread-links.ts has made a link to its thread. */
+export const THREAD_BRANCH = "code[data-ideal-thread-title]";
+
 /**
- * Passes on the links in Markdown that are new or lead elsewhere than before: now, and as the page changes, at most every
- * 200 ms, since a streaming reply changes it all the time. Links whose handling failed come again with the next change.
+ * Passes on the elements in Markdown that are new or read otherwise than before: now, and as the page changes, at most every
+ * 200 ms, since a streaming reply changes it all the time. Elements whose handling failed come again with the next change.
  */
-export function watchLinks(handle: (links: HTMLAnchorElement[]) => Promise<void>): () => void {
-  const handled = new WeakMap<HTMLAnchorElement, string>();
+export function watchMarkdown<E extends Element>(
+  selector: string,
+  read: (element: E) => string,
+  handle: (elements: E[]) => Promise<void>,
+): () => void {
+  const handled = new WeakMap<E, string>();
   const scan = () => {
-    const links = [...document.querySelectorAll<HTMLAnchorElement>(`${MARKDOWN} ${LINK}`)].filter(
-      (link) => handled.get(link) !== link.getAttribute("href"),
+    const elements = [...document.querySelectorAll<E>(`${MARKDOWN} ${selector}`)].filter(
+      (element) => handled.get(element) !== read(element),
     );
-    if (links.length === 0) return;
-    for (const link of links) handled.set(link, link.getAttribute("href")!);
-    handle(links).catch((error: unknown) => {
-      for (const link of links) handled.delete(link);
+    if (elements.length === 0) return;
+    for (const element of elements) handled.set(element, read(element));
+    handle(elements).catch((error: unknown) => {
+      for (const element of elements) handled.delete(element);
       console.error("Could not mark links", error);
     });
   };
@@ -39,6 +46,9 @@ export function watchLinks(handle: (links: HTMLAnchorElement[]) => Promise<void>
     clearTimeout(timer);
   };
 }
+
+export const watchLinks = (handle: (links: HTMLAnchorElement[]) => Promise<void>) =>
+  watchMarkdown<HTMLAnchorElement>(LINK, (link) => link.getAttribute("href")!, handle);
 
 /**
  * Icons before links, one CSS rule per site or path: the message DOM belongs to React, bb creates it anew as the chat

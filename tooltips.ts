@@ -1,4 +1,4 @@
-import { LINK } from "./page";
+import { LINK, THREAD_BRANCH } from "./page";
 import { destination, showsDestination } from "./paths";
 
 const GAP = 4;
@@ -12,10 +12,14 @@ const CURSOR = 12;
 const INDENT = 12;
 
 /** The link at `target`, unless its text already says where it leads. */
-function findLink(target: EventTarget | null): HTMLAnchorElement | null {
-  const link = target instanceof Element ? target.closest<HTMLAnchorElement>(LINK) : null;
-  return link && !showsDestination(link.textContent, link.getAttribute("href")!) ? link : null;
+function findLink(target: EventTarget | null): HTMLElement | null {
+  const link = target instanceof Element ? target.closest<HTMLElement>(`${LINK}, ${THREAD_BRANCH}`) : null;
+  const href = link?.getAttribute("href");
+  return href && showsDestination(link!.textContent, href) ? null : link;
 }
+
+/** The title of a thread, or the address of any other link. */
+const describe = (link: HTMLElement) => link.dataset.idealThreadTitle ?? destination(link.getAttribute("href")!);
 
 /** Shows where a link leads as soon as the mouse is over it: the browser's own tooltip takes a second. */
 export function mountTooltips(): () => void {
@@ -31,17 +35,17 @@ export function mountTooltips(): () => void {
     font-size: 12px; line-height: 16px; overflow-wrap: anywhere;`;
   document.body.append(tip);
 
-  let current: HTMLAnchorElement | null = null;
+  let current: HTMLElement | null = null;
   let mouse = { x: 0, y: 0 };
   const hide = () => {
     tip.style.visibility = "hidden";
   };
   /** A wrapped link has one box per line, and may be as long as a paragraph. */
-  const lineAtMouse = (link: HTMLAnchorElement) =>
+  const lineAtMouse = (link: HTMLElement) =>
     [...link.getClientRects()].filter((line) => line.top <= mouse.y).at(-1) ?? link.getBoundingClientRect();
   let lineTop = 0;
-  const show = (link: HTMLAnchorElement) => {
-    tip.textContent = destination(link.getAttribute("href")!);
+  const show = (link: HTMLElement) => {
+    tip.textContent = describe(link);
     const line = lineAtMouse(link);
     lineTop = line.top;
     const below = line.bottom + CURSOR;

@@ -48,6 +48,12 @@ export function destination(href: string): string {
   return text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, encodeURIComponent);
 }
 
+/**
+ * The thread in the name of its branch, as bb names them: `bb/thr_…` or `bb/fix-login-thr_…`. Not in a path, nor in a plain
+ * thread id, which bb links itself.
+ */
+export const branchThread = (text: string) => text.match(/^[^\s/~.]\S*[/-](thr_[a-z\d]{10})$/)?.[1] ?? null;
+
 /** One spelling for the same destination: bb turns `a.ts:12:5` into a link to `a.ts#L12`. */
 const normalize = (address: string) =>
   address

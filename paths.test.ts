@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { destination, isBarePath, parseHref, showsDestination } from "./paths";
+import { branchThread, destination, isBarePath, parseHref, showsDestination } from "./paths";
 
 const line = (line: number) => ({ kind: "line", line, column: null });
 const range = (startLine: number, endLine: number) => ({ kind: "range", startLine, endLine });
@@ -70,4 +70,26 @@ test.each([
   ["", "https://example.com", false],
 ])("text %j shows where %s leads: %s", (text, href, shows) => {
   expect(showsDestination(text, href)).toBe(shows);
+});
+
+test.each(["bb/thr_knsbjkhc4d", "bb/fix-login-thr_knsbjkhc4d", "bb/вход-через-google-thr_knsbjkhc4d", "origin/bb/thr_knsbjkhc4d"])(
+  "%s is the branch of a thread",
+  (branch) => {
+    expect(branchThread(branch)).toBe("thr_knsbjkhc4d");
+  },
+);
+
+test.each([
+  "thr_knsbjkhc4d",
+  "@thread:thr_knsbjkhc4d",
+  "bb/thr_knsbjk",
+  "bb/thr_knsbjkhc4d2",
+  "bb/thr_knsbjkhc4d/docs",
+  "git switch bb/thr_knsbjkhc4d",
+  "/Users/me/.bb/thread-storage/thr_knsbjkhc4d",
+  "~/.bb/thread-storage/thr_knsbjkhc4d",
+  ".bb/thread-storage/thr_knsbjkhc4d",
+  "main",
+])("%s is not", (text) => {
+  expect(branchThread(text)).toBeNull();
 });

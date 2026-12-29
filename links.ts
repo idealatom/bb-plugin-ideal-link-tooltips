@@ -4,11 +4,13 @@ import {
   useBbContext,
   useBbNavigate,
   useRpc,
+  useSdk,
   useSettings,
   type ExperimentalThreadHeaderRowProps,
 } from "@get-bb/plugin-sdk/app";
 import { mountFavicons } from "./favicons";
 import { mountLocalLinks } from "./local-links";
+import { mountThreadLinks } from "./thread-links";
 import { mountTooltips } from "./tooltips";
 import type { rpcContract } from "./server";
 
@@ -31,6 +33,8 @@ export function ThreadNavigation({ threadId }: ExperimentalThreadHeaderRowProps)
 export function Links() {
   const pluginId = experimental_usePluginId();
   const rpc = useRpc<typeof rpcContract>();
+  const sdk = useSdk();
+  const navigate = useBbNavigate();
   const focusedThread = useRef<string | null>(null);
   focusedThread.current = useBbContext().threadId;
   // Undefined while loading: nothing shows then, so a feature that is off does not flash.
@@ -52,5 +56,6 @@ export function Links() {
       showIcons: showFileIcons,
     });
   }, [rpc, loaded, showFileIcons]);
+  useEffect(() => mountThreadLinks(sdk, navigate.toThread), [sdk, navigate]);
   return null;
 }
