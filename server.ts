@@ -105,7 +105,7 @@ async function showFolder(path: string): Promise<void> {
   }
 }
 
-export default function idealLinkTooltips(bb: BbPluginApi): void {
+export default function idealLinks(bb: BbPluginApi): void {
   bb.settings.define({
     tooltips: {
       type: "boolean",

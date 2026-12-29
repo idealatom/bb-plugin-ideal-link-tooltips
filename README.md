@@ -1,4 +1,4 @@
-# Ideal Link Tooltips
+# Ideal Links
 
 A [bb](https://getbb.app) plugin that shows where a link leads before you click it.
 
@@ -10,7 +10,7 @@ A [bb](https://getbb.app) plugin that shows where a link leads before you click 
 ## Install
 
 ```sh
-bb plugin install https://github.com/idealatom/bb-plugin-ideal-link-tooltips
+bb plugin install https://github.com/idealatom/bb-plugin-ideal-links
 ```
 
 ## What it does
@@ -30,7 +30,7 @@ Icons stay out of the text you copy.
 
 ## Settings
 
-The address and both kinds of icons can be turned off in **Settings → Ideal Link Tooltips**. Changes apply right away. Folder
+The address and both kinds of icons can be turned off in **Settings → Ideal Links**. Changes apply right away. Folder
 links work whatever the settings.
 
 ![Switches for the address on hover, website icons, and file and folder icons, and a choice of the website icon source](screenshots/settings.jpg)
