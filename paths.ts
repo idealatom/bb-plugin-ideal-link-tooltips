@@ -43,3 +43,10 @@ export function destination(href: string): string {
   const text = isLocal(href) ? readPath(withoutScheme(href)) : decode(href, decodeURI);
   return text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, encodeURIComponent);
 }
+
+/** Whether a link's text already is its destination, give or take the scheme and the final slash. */
+export function showsDestination(text: string, href: string): boolean {
+  const shown = text.trim().replace(/\/$/, "");
+  const address = destination(href).replace(/\/$/, "");
+  return shown === address || shown === address.replace(/^(https?:\/\/|mailto:)/, "");
+}

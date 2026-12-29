@@ -1,10 +1,14 @@
 import { LINK } from "./page";
-import { destination } from "./paths";
+import { destination, showsDestination } from "./paths";
 
 const GAP = 4;
 const EDGE = 8;
 
-const findLink = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLAnchorElement>(LINK) : null);
+/** The link at `target`, unless its text already says where it leads. */
+function findLink(target: EventTarget | null): HTMLAnchorElement | null {
+  const link = target instanceof Element ? target.closest<HTMLAnchorElement>(LINK) : null;
+  return link && !showsDestination(link.textContent, link.getAttribute("href")!) ? link : null;
+}
 
 /** Shows where a link leads as soon as the mouse is over it: the browser's own tooltip takes a second. */
 export function mountTooltips(): () => void {

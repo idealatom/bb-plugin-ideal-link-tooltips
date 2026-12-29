@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { destination, isBarePath, parseHref } from "./paths";
+import { destination, isBarePath, parseHref, showsDestination } from "./paths";
 
 const line = (line: number) => ({ kind: "line", line, column: null });
 const range = (startLine: number, endLine: number) => ({ kind: "range", startLine, endLine });
@@ -42,4 +42,21 @@ test("shows a destination the way it reads", () => {
   // A right-to-left mark could make one address look like another.
   expect(destination("https://example.com/%E2%80%AE")).toBe("https://example.com/%E2%80%AE");
   expect(destination("file:///w/%E2%80%AEgpj.exe")).toBe("/w/%E2%80%AEgpj.exe");
+});
+
+test.each([
+  ["https://example.com", "https://example.com", true],
+  ["https://example.com", "https://example.com/", true],
+  ["example.com/docs", "https://example.com/docs", true],
+  ["me@example.com", "mailto:me@example.com", true],
+  ["https://example.com/м", "https://example.com/%D0%BC", true],
+  ["/Users/me/my docs", "file:///Users/me/my%20docs", true],
+  ["https://example.com/%D0%BC", "https://example.com/%D0%BC", false],
+  ["https://example.com", "https://example.org", false],
+  ["https://example.com", "http://example.com", false],
+  ["example.com", "https://example.com/docs", false],
+  ["a.ts", "file:///Users/me/a.ts", false],
+  ["", "https://example.com", false],
+])("text %j shows where %s leads: %s", (text, href, shows) => {
+  expect(showsDestination(text, href)).toBe(shows);
 });

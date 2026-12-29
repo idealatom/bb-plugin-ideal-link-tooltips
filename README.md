@@ -16,7 +16,8 @@ bb plugin install https://github.com/idealatom/bb-plugin-ideal-link-tooltips
 ## What it does
 
 - **Address on hover.** Point at a link and its full address appears at once, without the second a browser tooltip takes.
-  Encoded addresses and paths are readable: `/мой отчёт.md`, not `%D0%BC%D0%BE%D0%B9…`.
+  Encoded addresses and paths are readable: `/мой отчёт.md`, not `%D0%BC%D0%BE%D0%B9…`. A link whose text already is its
+  address shows nothing more.
 - **Website icons.** Links to a site carry its icon. A plain black, white or gray shape, such as GitHub's, takes the color of
   the text, so it stays visible in dark and light themes.
 - **File and folder icons.** Links to files and folders that are on your computer are marked too.
