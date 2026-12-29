@@ -22,14 +22,18 @@ function decode(text: string, decoder: (text: string) => string): string {
 const readPath = (text: string) => decode(text, decodeURIComponent).replace(/^\/(?=[a-z]:\/)/i, "");
 const withoutScheme = (href: string) => href.replace(/^file:\/\//, "");
 
-/** The local path a link leads to, and the lines that may follow it: `#L12`, `#L12-L15`, `:12` or `:12-15`. */
+/** The lines that may follow a path: `#L12`, `#L12-L15`, `:12` or `:12-15`, with or without columns. */
+const LINES = /(?:#L|:)(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?|:\d+)?$/;
+
+/** The local path a link leads to, and the lines that may follow it. */
 export function parseHref(href: string): { path: string; location: ExperimentalFileOpenOptions["location"] } | null {
   if (!isLocal(href)) return null;
-  const [, path, line, lastLine] = withoutScheme(href).match(/^(.+?)(?:(?:#L|:)(\d+)(?:C\d+)?(?:-L?(\d+)(?:C\d+)?|:\d+)?)?$/s)!;
+  const address = withoutScheme(href);
+  const [, line, lastLine] = address.match(LINES) ?? [];
   const startLine = Number(line);
   const endLine = Number(lastLine);
   return {
-    path: readPath(path!),
+    path: readPath(address.replace(LINES, "")),
     location: !startLine
       ? null
       : endLine > startLine
@@ -44,9 +48,15 @@ export function destination(href: string): string {
   return text.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, encodeURIComponent);
 }
 
-/** Whether a link's text already is its destination, give or take the scheme and the final slash. */
+/** One spelling for the same destination: bb turns `a.ts:12:5` into a link to `a.ts#L12`. */
+const normalize = (address: string) =>
+  address
+    .replace(LINES, (_, line: string, lastLine?: string) => `:${line}${lastLine && lastLine !== line ? `-${lastLine}` : ""}`)
+    .replace(/\/$/, "");
+
+/** Whether a link's text already is its destination, give or take the scheme, the final slash and the spelling of lines. */
 export function showsDestination(text: string, href: string): boolean {
-  const shown = text.trim().replace(/\/$/, "");
-  const address = destination(href).replace(/\/$/, "");
+  const shown = normalize(text.trim());
+  const address = normalize(destination(href));
   return shown === address || shown === address.replace(/^(https?:\/\/|mailto:)/, "");
 }
