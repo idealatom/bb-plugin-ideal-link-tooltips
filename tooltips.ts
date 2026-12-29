@@ -3,6 +3,13 @@ import { destination, showsDestination } from "./paths";
 
 const GAP = 4;
 const EDGE = 8;
+/**
+ * Room for the cursor, which hangs down from the point it clicks: 19px for the hand on macOS. The last 8px may lie on the
+ * tooltip, since its letters start that far below its edge.
+ */
+const CURSOR = 12;
+/** Puts the first letter of the address, not the border, over the cursor. */
+const INDENT = 12;
 
 /** The link at `target`, unless its text already says where it leads. */
 function findLink(target: EventTarget | null): HTMLAnchorElement | null {
@@ -29,16 +36,18 @@ export function mountTooltips(): () => void {
   const hide = () => {
     tip.style.visibility = "hidden";
   };
+  /** A wrapped link has one box per line, and may be as long as a paragraph. */
+  const lineAtMouse = (link: HTMLAnchorElement) =>
+    [...link.getClientRects()].filter((line) => line.top <= mouse.y).at(-1) ?? link.getBoundingClientRect();
+  let lineTop = 0;
   const show = (link: HTMLAnchorElement) => {
     tip.textContent = destination(link.getAttribute("href")!);
-    // A wrapped link has one box per line; anchor to the line under the cursor.
-    const line =
-      [...link.getClientRects()].find((r) => mouse.y >= r.top && mouse.y <= r.bottom) ??
-      link.getBoundingClientRect();
-    const below = line.bottom + GAP;
+    const line = lineAtMouse(link);
+    lineTop = line.top;
+    const below = line.bottom + CURSOR;
     const fitsBelow = below + tip.offsetHeight + EDGE <= innerHeight;
     tip.style.top = `${fitsBelow ? below : line.top - GAP - tip.offsetHeight}px`;
-    tip.style.left = `${Math.max(EDGE, Math.min(line.left, innerWidth - EDGE - tip.offsetWidth))}px`;
+    tip.style.left = `${Math.max(EDGE, Math.min(mouse.x - INDENT, innerWidth - EDGE - tip.offsetWidth))}px`;
     tip.style.visibility = "visible";
   };
 
@@ -53,6 +62,8 @@ export function mountTooltips(): () => void {
   };
   const onMove = (event: PointerEvent) => {
     mouse = { x: event.clientX, y: event.clientY };
+    const visible = tip.style.visibility === "visible";
+    if (current && visible && lineAtMouse(current).top !== lineTop) show(current);
   };
   const onLeave = () => {
     current = null;
