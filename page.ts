@@ -62,13 +62,13 @@ export function createLinkIcons() {
     draw(links: string, url: string, tint: boolean) {
       if (!style.sheet) return; // Removed while the icon was on its way.
       const link = `${links}:not(:has(img))`;
-      const picture = `url("${url}") center / 1em 1em no-repeat`;
-      // The link's own padding holds the place: an inline icon could stay behind at the end of a line.
-      style.sheet.insertRule(`${link} { position: relative; padding-left: 1.3em; }`);
+      const picture = `url("${url}") left center / 1em 1em no-repeat`;
+      // Themes set the padding of links and draw icons of their own in this place, so the icon holds its own space and
+      // clears whatever is there. The word joiner keeps it on the line of the first word.
       style.sheet.insertRule(
         `${link}::before {
-          content: ""; position: absolute; left: 0; top: 0; width: 1em; height: 1.2em;
-          ${tint ? `background: currentColor; mask: ${picture};` : `background: ${picture};`}
+          all: unset !important; content: "\\2060" !important; padding-left: 1.3em !important;
+          ${tint ? `background: currentColor !important; mask: ${picture} !important;` : `background: ${picture} !important;`}
         }`,
       );
     },
