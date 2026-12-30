@@ -72,23 +72,26 @@ test.each([
   expect(showsDestination(text, href)).toBe(shows);
 });
 
-test.each(["bb/thr_knsbjkhc4d", "bb/fix-login-thr_knsbjkhc4d", "bb/вход-через-google-thr_knsbjkhc4d", "origin/bb/thr_knsbjkhc4d"])(
+/** Made up: bb's ids are ten letters and digits. */
+const THREAD = `thr_${"example123"}`;
+
+test.each([`bb/${THREAD}`, `bb/fix-login-${THREAD}`, `bb/вход-через-google-${THREAD}`, `origin/bb/${THREAD}`])(
   "%s is the branch of a thread",
   (branch) => {
-    expect(branchThread(branch)).toBe("thr_knsbjkhc4d");
+    expect(branchThread(branch)).toBe(THREAD);
   },
 );
 
 test.each([
-  "thr_knsbjkhc4d",
-  "@thread:thr_knsbjkhc4d",
-  "bb/thr_knsbjk",
-  "bb/thr_knsbjkhc4d2",
-  "bb/thr_knsbjkhc4d/docs",
-  "git switch bb/thr_knsbjkhc4d",
-  "/Users/me/.bb/thread-storage/thr_knsbjkhc4d",
-  "~/.bb/thread-storage/thr_knsbjkhc4d",
-  ".bb/thread-storage/thr_knsbjkhc4d",
+  THREAD,
+  `@thread:${THREAD}`,
+  `bb/${THREAD.slice(0, -4)}`,
+  `bb/${THREAD}2`,
+  `bb/${THREAD}/docs`,
+  `git switch bb/${THREAD}`,
+  `/Users/me/.bb/thread-storage/${THREAD}`,
+  `~/.bb/thread-storage/${THREAD}`,
+  `.bb/thread-storage/${THREAD}`,
   "main",
 ])("%s is not", (text) => {
   expect(branchThread(text)).toBeNull();
